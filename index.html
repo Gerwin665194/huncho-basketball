@@ -3,7 +3,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Huncho Basketball Analyzer</title>
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--accent:#f97316;--text:#f8fafc;--muted:#94a3b8;--border:#334155;--danger:#ef4444;--green:#22c55e}
+:root{--bg:#0f172a;--card:#1e293b;--accent:#f97316;--text:#f8fafc;--muted:#94a3b8;--border:#334155;--danger:#ef4444}
 *{box-sizing:border-box;font-family:system-ui,sans-serif}
 body{margin:0;background:var(--bg);color:var(--text);padding:16px;max-width:680px;margin-inline:auto}
 header{display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px}
@@ -26,14 +26,23 @@ button.secondary{padding:8px 12px;background:#334155;color:var(--text);border:0;
 .best{background:#431407;border:1px solid var(--accent);padding:12px;border-radius:10px;margin-top:12px}
 .nobet{background:#450a0a;border:1px solid var(--danger);padding:12px;border-radius:10px;margin-top:12px}
 </style></head><body>
-<header><h1>Huncho Basketball</h1><span class="note">NBA Model</span></header>
+<header><h1>Huncho Basketball</h1><span class="note">Multi League</span></header>
+<div class="card" style="padding:12px">
+<label>Chagua Ligi</label>
+<select id="leagueSelect">
+<option value="nba">NBA</option>
+<option value="wnba">WNBA</option>
+<option value="mens-college-basketball">NCAA</option>
+<option value="nba-development">NBA G League</option>
+<option value="fiba">FIBA</option>
+</select>
+</div>
 <div class="tabs">
 <button class="tab-btn active" onclick="switchTab('analyzer',this)">Analyzer</button>
-<button class="tab-btn" onclick="switchTab('live',this)">Live NBA</button>
+<button class="tab-btn" onclick="switchTab('live',this)">Live Games</button>
 <button class="tab-btn" onclick="switchTab('auto',this)">Auto Slips</button>
 <button class="tab-btn" onclick="switchTab('slip',this)">Slip & History</button>
 </div>
-
 <div id="analyzer" class="section active">
 <div class="card">
 <div class="grid-2">
@@ -66,27 +75,24 @@ button.secondary{padding:8px 12px;background:#334155;color:var(--text);border:0;
 </div>
 </div>
 </div>
-
 <div id="live" class="section">
 <div class="card">
 <label>Chagua siku</label>
 <input type="date" id="liveDate">
-<button class="primary" onclick="fetchGames('live')">Load NBA Games</button>
+<button class="primary" onclick="fetchGames()">Load Games</button>
 <p class="note">Gusa mechi kuichambua, takwimu zitajazwa automatically.</p>
 </div>
 <div id="liveGames"></div>
 </div>
-
 <div id="auto" class="section">
 <div class="card">
 <label>Chagua siku</label>
 <input type="date" id="autoDate">
 <button class="primary" onclick="generateAutoSlips()">Generate Betslips 3</button>
-<p class="note">Safe, Team Totals na Handicap. Inachambua mechi zote za NBA siku hiyo.</p>
+<p class="note">Safe, Team Totals na Handicap kwa ligi uliyochagua.</p>
 </div>
 <div id="autoResults"></div>
 </div>
-
 <div id="slip" class="section">
 <div class="card">
 <div style="display:flex;justify-content:space-between;align-items:center"><h3>Manual Accumulator</h3><span class="badge" id="totalOddsBadge">Total Odds: 1.00</span></div>
@@ -102,7 +108,6 @@ button.secondary{padding:8px 12px;background:#334155;color:var(--text);border:0;
 <div id="historyList" style="margin-top:12px"></div>
 </div>
 </div>
-
 <script>
 var currentSlip=JSON.parse(localStorage.getItem('huncho_b_slip')||'[]');
 var slipHistory=JSON.parse(localStorage.getItem('huncho_b_history')||'[]');
@@ -123,8 +128,7 @@ return x>0?1-p:p;}
 function expected(hs,hc,as,ac){
 var home=((+hs)+(+ac))/2+2.5;
 var away=((+as)+(+hc))/2-0.5;
-return{home:home,away:away,total:home+away,margin:home-away,
-homeWin:normCDF((home-away)/12)*100};}
+return{home:home,away:away,total:home+away,margin:home-away,homeWin:normCDF((home-away)/12)*100};}
 function analyze(){
 var e=expected(homeScored.value,homeConceded.value,awayScored.value,awayConceded.value);
 var line=+totalLine.value,handi=+handicapLine.value;
@@ -144,7 +148,7 @@ var markets=[
 {name:'Over '+line+' Points',score:overProb},
 {name:'Under '+line+' Points',score:100-overProb},
 {name:homeTeam.value+' '+(handi>0?'+':'')+handi+' Handicap',score:handiProb},
-{name:awayTeam.value+' '+(handi<0?'+':'')+(-handi)+' Handicap',score:100-handiProb},
+{name:awayTeam.value+' '+(-handi>0?'+':'')+(-handi)+' Handicap',score:100-handiProb},
 {name:homeTeam.value+' Over '+(Math.floor(e.home)-5.5)+' Team Points',score:(1-normCDF(((Math.floor(e.home)-5.5)-e.home)/11))*100},
 {name:awayTeam.value+' Over '+(Math.floor(e.away)-5.5)+' Team Points',score:(1-normCDF(((Math.floor(e.away)-5.5)-e.away)/11))*100}
 ].sort(function(a,b){return b.score-a.score});
@@ -154,18 +158,17 @@ for(var k=0;k<markets.length;k++){if(markets[k].score>=62&&markets[k].score<=88)
 bestBox.innerHTML=best?'<div class="best"><b>Best Market:</b> '+best.name+'<br><b>Confidence:</b> '+best.score.toFixed(0)+'%</div>'
 :'<div class="nobet"><b>Hakuna bet salama</b> kwenye mechi hii.</div>';
 window.scrollTo({top:0,behavior:'smooth'});}
-async function fetchScoreboard(date){
+async function fetchScoreboard(date,league){
 var d=date.replace(/-/g,'');
-var res=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='+d);
+var res=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/'+(league||leagueSelect.value)+'/scoreboard?dates='+d);
 if(!res.ok)throw new Error('HTTP '+res.status);
 var data=await res.json();
 return data.events||[];}
 function gameTeams(e){
 var c=e.competitions[0].competitors;
-return{home:c.filter(function(x){return x.homeAway==='home'})[0],
-away:c.filter(function(x){return x.homeAway==='away'})[0]};}
+return{home:c.filter(function(x){return x.homeAway==='home'})[0],away:c.filter(function(x){return x.homeAway==='away'})[0]};}
 async function fetchGames(){
-liveGames.innerHTML='<div class="card">Loading NBA games...</div>';
+liveGames.innerHTML='<div class="card">Loading games...</div>';
 try{
 games=await fetchScoreboard(liveDate.value);
 liveGames.innerHTML=games.length?games.map(function(e,i){
@@ -173,14 +176,14 @@ var t=gameTeams(e);
 return '<div class="card" style="padding:12px;cursor:pointer" onclick="loadGame('+i+')">'+
 '<strong>'+t.home.team.displayName+'</strong> vs <strong>'+t.away.team.displayName+'</strong>'+
 '<br><span class="note">'+new Date(e.date).toLocaleString()+' • '+e.status.type.description+'</span></div>';
-}).join(''):'<div class="card">Hakuna mechi za NBA siku hii.</div>';
+}).join(''):'<div class="card">Hakuna mechi za ligi hii siku hii.</div>';
 }catch(err){liveGames.innerHTML='<div class="card"><p style="color:var(--danger)">Error: '+err.message+'</p></div>';}}
 async function teamStats(teamId){
-if(statsCache[teamId])return statsCache[teamId];
-var res=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/'+teamId+'/schedule');
+var cacheKey=leagueSelect.value+'-'+teamId;
+if(statsCache[cacheKey])return statsCache[cacheKey];
+var res=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/'+leagueSelect.value+'/teams/'+teamId+'/schedule');
 var data=await res.json();
-var events=(data.events||[]).filter(function(e){
-return e.competitions&&e.competitions[0].status.type.completed;});
+var events=(data.events||[]).filter(function(e){return e.competitions&&e.competitions[0].status.type.completed;});
 var scored=0,conceded=0,n=0,form=[];
 events.slice(-15).forEach(function(e){
 var c=e.competitions[0].competitors;
@@ -188,10 +191,9 @@ var me=c.filter(function(x){return x.team.id==teamId})[0];
 var opp=c.filter(function(x){return x.team.id!=teamId})[0];
 if(!me||!opp||!me.score||!opp.score)return;
 var f=+me.score.value,a=+opp.score.value;
-scored+=f;conceded+=a;n++;
-form.push(f>a?'W':'L');});
+scored+=f;conceded+=a;n++;form.push(f>a?'W':'L');});
 var s={scored:n?scored/n:114,conceded:n?conceded/n:114,games:n,form:form.slice(-10).join(' ')};
-statsCache[teamId]=s;return s;}
+statsCache[cacheKey]=s;return s;}
 async function loadGame(i){
 var t=gameTeams(games[i]);
 liveGames.innerHTML='<div class="card">Inachambua '+t.home.team.displayName+' vs '+t.away.team.displayName+'...</div>';
@@ -210,14 +212,13 @@ extraInfo.innerHTML=
 switchTab('analyzer',document.querySelectorAll('.tab-btn')[0]);
 analyze();
 }catch(err){alert('Error: '+err.message);}}
-function marketsFor(e,hs,as){
+  function marketsFor(e,hs,as){
 var x=expected(hs.scored,hs.conceded,as.scored,as.conceded);
 var t=gameTeams(e);
 var hLine=Math.floor(x.home)-5.5,aLine=Math.floor(x.away)-5.5;
 var tOver=Math.floor(x.total)-10.5,tUnder=Math.ceil(x.total)+10.5;
 var handi=-Math.round(x.margin)+0.5;
-return{match:t.home.team.displayName+' vs '+t.away.team.displayName,
-homeId:t.home.team.id,awayId:t.away.team.id,markets:[
+return{match:t.home.team.displayName+' vs '+t.away.team.displayName,homeId:t.home.team.id,awayId:t.away.team.id,markets:[
 {name:t.home.team.displayName+' Win',type:'safe',code:'HW',line:0,score:x.homeWin},
 {name:t.away.team.displayName+' Win',type:'safe',code:'AW',line:0,score:100-x.homeWin},
 {name:t.home.team.displayName+' Over '+hLine+' Team Points',type:'totals',code:'HO',line:hLine,score:(1-normCDF((hLine-x.home)/11))*100},
@@ -237,11 +238,10 @@ return '<div class="slip-item"><div><strong>'+p.match+'</strong><br><span style=
 '<button class="primary" onclick="addAutoSlip('+index+')">Save Slip Hii Kwenye History</button>'+
 '<button class="primary" style="background:#25D366;color:#052e16" onclick="shareAutoSlip('+index+')">Share WhatsApp</button></div>';}
 async function generateAutoSlips(){
-autoResults.innerHTML='<div class="card">Inachambua mechi za NBA za '+autoDate.value+'...</div>';
+autoResults.innerHTML='<div class="card">Inachambua mechi za '+autoDate.value+'...</div>';
 try{
-var events=(await fetchScoreboard(autoDate.value)).filter(function(e){
-return !e.competitions[0].status.type.completed;});
-if(!events.length){autoResults.innerHTML='<div class="card">Hakuna mechi za NBA siku hii.</div>';return;}
+var events=(await fetchScoreboard(autoDate.value)).filter(function(e){return !e.competitions[0].status.type.completed;});
+if(!events.length){autoResults.innerHTML='<div class="card">Hakuna mechi za ligi hii siku hii.</div>';return;}
 var pool=[];
 for(var i=0;i<events.length;i++){
 var t=gameTeams(events[i]);
@@ -250,9 +250,7 @@ var as=await teamStats(t.away.team.id);
 var r=marketsFor(events[i],hs,as);
 r.markets.forEach(function(mk){
 if(mk.score>=62&&mk.score<=88)
-pool.push({match:r.match,pick:mk.name,type:mk.type,code:mk.code,line:mk.line,
-homeId:r.homeId,awayId:r.awayId,date:autoDate.value,
-score:mk.score,odds:+(100/mk.score).toFixed(2)});});
+pool.push({match:r.match,pick:mk.name,type:mk.type,code:mk.code,line:mk.line,homeId:r.homeId,awayId:r.awayId,date:autoDate.value,league:leagueSelect.value,score:mk.score,odds:+(100/mk.score).toFixed(2)});});
 await sleep(300);}
 if(!pool.length){autoResults.innerHTML='<div class="card">Hakuna market salama siku hii.</div>';return;}
 var slips=[{title:'Slip 1: Safe',type:'safe'},{title:'Slip 2: Team Totals',type:'totals'},{title:'Slip 3: Handicap',type:'handicap'}];
@@ -270,8 +268,7 @@ var picks=window['autoSlip'+i]||[];
 if(!picks.length)return;
 var total=picks.reduce(function(a,p){return a*p.odds},1);
 slipHistory.unshift({id:Date.now(),title:titles[i],date:picks[0].date,
-items:picks.map(function(p){return{match:p.match,pick:p.pick+' ('+p.score.toFixed(0)+'%)',
-odds:p.odds,code:p.code,line:p.line,homeId:p.homeId,awayId:p.awayId,date:p.date};}),
+items:picks.map(function(p){return{match:p.match,pick:p.pick+' ('+p.score.toFixed(0)+'%)',odds:p.odds,code:p.code,line:p.line,homeId:p.homeId,awayId:p.awayId,date:p.date,league:p.league};}),
 totalOdds:total.toFixed(2),status:'Pending'});
 localStorage.setItem('huncho_b_history',JSON.stringify(slipHistory));
 alert(titles[i]+' imehifadhiwa kwenye History.');}
@@ -326,16 +323,49 @@ if(code==='AH')return ap+line>hp;
 return null;}
 async function checkHistoryResults(showAlert){
 var dates={};
-slipHistory.forEach(function(s){s.items.forEach(function(i){if(i.date)dates[i.date]=1;});});
+slipHistory.forEach(function(s){s.items.forEach(function(i){if(i.date)dates[i.date+'|'+(i.league||'nba')]=1;});});
 var keys=Object.keys(dates);
 if(!keys.length){if(showAlert)alert('Hakuna slips za automatic.');return;}
 try{
 var results={};
 for(var x=0;x<keys.length;x++){
-var events=await fetchScoreboard(keys[x]);
+var parts=keys[x].split('|');
+var events=await fetchScoreboard(parts[0],parts[1]);
 events.forEach(function(e){
 if(!e.competitions[0].status.type.completed)return;
 var t=gameTeams(e);
-results[keys[x]+'-'+t.home.team.id+'-'+t.away.team.id]=
-{hp:+t.home.score,ap:+t.away.score};});
-await
+results[keys[x]+'-'+t.home.team.id+'-'+t.away.team.id]={hp:+t.home.score,ap:+t.away.score};});
+await sleep(400);}
+slipHistory.forEach(function(s){
+var anyLost=false,allFinished=true,hasAuto=false;
+s.items.forEach(function(i){
+if(!i.code)return;
+hasAuto=true;
+var r=results[i.date+'|'+(i.league||'nba')+'-'+i.homeId+'-'+i.awayId];
+if(!r){allFinished=false;return;}
+if(pickWon(i.code,i.line,r.hp,r.ap)===false)anyLost=true;});
+if(!hasAuto)return;
+s.status=anyLost?'Lost':allFinished?'Won':'Pending';});
+localStorage.setItem('huncho_b_history',JSON.stringify(slipHistory));
+renderHistory();
+if(showAlert)alert('Matokeo yameangaliwa.');
+}catch(err){if(showAlert)alert('Error: '+err.message);}}
+function shareText(title,date,items,totalOdds){
+var lines=['*'+title+'*','Tarehe: '+date,''];
+items.forEach(function(i,n){
+lines.push((n+1)+'. '+i.match);
+lines.push('   '+i.pick+' @ '+(+i.odds).toFixed(2));});
+lines.push('');lines.push('*Total Odds: '+totalOdds+'*');
+lines.push('Huncho Basketball Analyzer');
+window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank');}
+function shareAutoSlip(index){
+var picks=window['autoSlip'+index]||[];
+if(!picks.length)return;
+var total=picks.reduce(function(a,p){return a*p.odds},1);
+shareText(window['autoTitle'+index]||'Auto Slip',picks[0].date,
+picks.map(function(p){return{match:p.match,pick:p.pick+' ('+p.score.toFixed(0)+'%)',odds:p.odds};}),total.toFixed(2));}
+function shareHistory(id){
+var s=slipHistory.filter(function(x){return x.id===id})[0];
+if(s)shareText(s.title||'Manual Slip',s.date,s.items,s.totalOdds);}
+renderSlip();
+</script></body></html>
